@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenF1 Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#">
+    <div class="logo-mark">F1</div>
+    <span class="logo-text">Open<span>F1</span> Dashboard</span>
+  </a>
+  <div class="header-meta">
+    <span class="live-dot"></span>LIVE DATA<br>
+    Powered by openf1.org
+  </div>
+</header>
+
+<main>
+  <div class="container">
+
+    <!-- ── Session search (POST) ───────────────────────────────────────── -->
+    <div class="section-header">
+      <h2 class="section-title">2025 Sessions</h2>
+      <span class="section-sub">GET /api/sessions · POST /api/sessions/search</span>
+    </div>
+
+    <div class="search-bar">
+      <div class="search-field">
+        <label class="search-label">Country</label>
+        <input id="search-country" class="search-input" type="text" placeholder="e.g. Monaco" />
+      </div>
+      <div class="search-field">
+        <label class="search-label">Session type</label>
+        <input id="search-type" class="search-input" type="text" placeholder="e.g. Race" />
+      </div>
+      <button class="btn-post" onclick="searchSessions()">
+        <span class="btn-method">POST</span> Search
+      </button>
+      <button class="btn-get" onclick="loadSessions()">
+        <span class="btn-method">GET</span> All
+      </button>
+    </div>
+
+    <div id="sessions-grid">
+      <div class="loading"><div class="spinner"></div>Fetching sessions…</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── Detail panels ──────────────────────────────────────────────── -->
+    <div id="detail-area">
+      <div class="section-header">
+        <h2 class="section-title" id="detail-title">Session Detail</h2>
+        <span class="section-sub" id="detail-key"></span>
+      </div>
+
+      <!-- Row 1: Drivers + team filter (POST) -->
+      <div class="panel-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-icon">👤</div>
+            <span class="panel-label">Drivers</span>
+            <span class="method-tag get">GET</span>
+          </div>
+          <div class="panel-filter">
+            <input id="filter-team" class="search-input" type="text" placeholder="Filter by team (POST)" />
+            <button class="btn-post btn-sm" onclick="filterDrivers()">
+              <span class="btn-method">POST</span> Filter
+            </button>
+            <button class="btn-get btn-sm" onclick="reloadDrivers()">
+              <span class="btn-method">GET</span> All
+            </button>
+          </div>
+          <div class="panel-body" id="drivers-body">
+            <div class="empty">Select a session</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-icon">🏁</div>
+            <span class="panel-label">Positions</span>
+            <span class="method-tag get">GET</span>
+          </div>
+          <div class="panel-body" id="positions-body">
+            <div class="empty">Select a session</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Weather + Fastest Pit Stops (POST) -->
+      <div class="panel-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-icon">🌦</div>
+            <span class="panel-label">Weather</span>
+            <span class="method-tag get">GET</span>
+          </div>
+          <div class="panel-body" id="weather-body">
+            <div class="empty">Select a session</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-icon">🔧</div>
+            <span class="panel-label">Pit Stops</span>
+          </div>
+          <div class="panel-filter">
+            <label class="search-label" style="white-space:nowrap">Top N fastest</label>
+            <input id="top-n" class="search-input" type="number" min="1" max="20" value="5" style="width:60px" />
+            <button class="btn-post btn-sm" onclick="fastestPits()">
+              <span class="btn-method">POST</span> Fastest
+            </button>
+            <button class="btn-get btn-sm" onclick="reloadPits()">
+              <span class="btn-method">GET</span> All
+            </button>
+          </div>
+          <div class="panel-body" id="pit-body">
+            <div class="empty">Select a session</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3: Stints + compound filter (POST) -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-icon">🛞</div>
+          <span class="panel-label">Tyre Stints</span>
+        </div>
+        <div class="panel-filter">
+          <span class="search-label">Filter compounds</span>
+          <label class="chip-label"><input type="checkbox" class="compound-cb" value="SOFT" /> Soft</label>
+          <label class="chip-label"><input type="checkbox" class="compound-cb" value="MEDIUM" /> Medium</label>
+          <label class="chip-label"><input type="checkbox" class="compound-cb" value="HARD" /> Hard</label>
+          <label class="chip-label"><input type="checkbox" class="compound-cb" value="INTER" /> Inter</label>
+          <label class="chip-label"><input type="checkbox" class="compound-cb" value="WET" /> Wet</label>
+          <button class="btn-post btn-sm" onclick="filterStints()">
+            <span class="btn-method">POST</span> Filter
+          </button>
+          <button class="btn-get btn-sm" onclick="reloadStints()">
+            <span class="btn-method">GET</span> All
+          </button>
+        </div>
+        <div class="panel-body" id="stints-body">
+          <div class="empty">Select a session</div>
+        </div>
+      </div>
+
+    </div><!-- /detail-area -->
+  </div>
+</main>
+
+<footer>
+  Data provided by <a href="https://openf1.org" target="_blank">openf1.org</a> · Free &amp; open-source F1 data API
+</footer>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let activeKey = null;
+  let cachedDrivers = [];
+
+  function loading(id, msg = 'Loading…') {
+    $(id).innerHTML = `<div class="loading"><div class="spinner"></div>${msg}</div>`;
+  }
+
+  // ── HTTP helpers ──────────────────────────────────────────────────────────
+
+  async function apiGet(url) {
+    const r = await fetch(url, { method: 'GET' });
+    return r.json();
+  }
+
+  async function apiPost(url, body) {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return r.json();
+  }
+
+  // ── Sessions ──────────────────────────────────────────────────────────────
+
+  /* GET /api/sessions */
+  async function loadSessions() {
+    const grid = $('sessions-grid');
+    grid.innerHTML = `<div class="loading"><div class="spinner"></div>GET /api/sessions…</div>`;
+    const sessions = await apiGet('/api/sessions');
+    renderSessions(sessions, grid);
+  }
+
+  /* POST /api/sessions/search  { country, type, year } */
+  async function searchSessions() {
+    const country = $('search-country').value.trim();
+    const type    = $('search-type').value.trim();
+    if (!country && !type) { loadSessions(); return; }
+
+    const grid = $('sessions-grid');
+    grid.innerHTML = `<div class="loading"><div class="spinner"></div>POST /api/sessions/search…</div>`;
+    const sessions = await apiPost('/api/sessions/search', { country, type, year: 2024 });
+    renderSessions(sessions, grid);
+  }
+
+  function renderSessions(sessions, grid) {
+    if (!Array.isArray(sessions) || !sessions.length) {
+      grid.innerHTML = `<div class="empty">No sessions found.</div>`; return;
+    }
+    grid.innerHTML = sessions.map(s => `
+      <div class="session-card"
+           onclick="loadDetail(${s.session_key}, this, '${esc(s.session_name||'')}', '${esc(s.country_name||'')}')">
+        <div class="session-type">${esc(s.session_type || 'Session')}</div>
+        <div class="session-name">${esc(s.session_name || 'Unknown')}</div>
+        <div class="session-country">
+          ${esc(s.country_name || '')}${s.circuit_short_name ? ' · ' + esc(s.circuit_short_name) : ''}
+        </div>
+        <div class="session-key-badge">KEY ${s.session_key}</div>
+      </div>`).join('');
+  }
+
+  // ── Detail area ───────────────────────────────────────────────────────────
+
+  async function loadDetail(key, card, name, country) {
+    activeKey = key;
+    document.querySelectorAll('.session-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+
+    $('detail-title').textContent = `${name} — ${country}`;
+    $('detail-key').textContent   = `SESSION KEY ${key}`;
+    $('detail-area').classList.add('visible');
+
+    ['drivers-body','positions-body','weather-body','pit-body','stints-body']
+      .forEach(id => loading(id));
+
+    /* All five are HTTP GET requests */
+    const [drivers, positions, weather, pits, stints] = await Promise.all([
+      apiGet(`/api/drivers/${key}`),
+      apiGet(`/api/position/${key}`),
+      apiGet(`/api/weather/${key}`),
+      apiGet(`/api/pit/${key}`),
+      apiGet(`/api/stints/${key}`),
+    ]);
+
+    cachedDrivers = Array.isArray(drivers) ? drivers : [];
+    renderDrivers(cachedDrivers);
+    renderPositions(positions, cachedDrivers);
+    renderWeather(weather);
+    renderPits(pits);
+    renderStints(stints);
+  }
+
+  // ── Drivers ───────────────────────────────────────────────────────────────
+
+  function reloadDrivers() {
+    if (!activeKey) return;
+    loading('drivers-body', 'GET /api/drivers…');
+    apiGet(`/api/drivers/${activeKey}`).then(d => {
+      cachedDrivers = Array.isArray(d) ? d : [];
+      renderDrivers(cachedDrivers);
+    });
+  }
+
+  /* POST /api/drivers/<key>/filter  { team } */
+  async function filterDrivers() {
+    if (!activeKey) return;
+    const team = $('filter-team').value.trim();
+    if (!team) { reloadDrivers(); return; }
+    loading('drivers-body', `POST /api/drivers/${activeKey}/filter…`);
+    const data = await apiPost(`/api/drivers/${activeKey}/filter`, { team });
+    renderDrivers(Array.isArray(data) ? data : []);
+  }
+
+  function renderDrivers(data) {
+    if (!data.length) {
+      $('drivers-body').innerHTML = '<div class="empty">No drivers matched.</div>'; return;
+    }
+    $('drivers-body').innerHTML = data.map(d => `
+      <div class="driver-row">
+        <span class="driver-num">${d.driver_number ?? '?'}</span>
+        <span class="driver-colour" style="background:${d.team_colour ? '#'+d.team_colour : '#e10600'}"></span>
+        <div class="driver-info">
+          <div class="driver-name">${esc(d.full_name || d.broadcast_name || 'Unknown')}</div>
+          <div class="driver-team">${esc(d.team_name || '')}</div>
+        </div>
+        <span class="driver-abbr">${esc(d.name_acronym || '')}</span>
+      </div>`).join('');
+  }
+
+  // ── Positions ─────────────────────────────────────────────────────────────
+
+  function renderPositions(data, drivers) {
+    if (!Array.isArray(data) || !data.length) {
+      $('positions-body').innerHTML = '<div class="empty">No position data.</div>'; return;
+    }
+    const dmap = {};
+    drivers.forEach(d => dmap[d.driver_number] = d);
+
+    $('positions-body').innerHTML = `
+      <table class="pos-table">
+        <thead><tr><th>POS</th><th>NUM</th><th>DRIVER</th><th>TIME</th></tr></thead>
+        <tbody>${data.slice(0,20).map((p,i) => {
+          const d   = dmap[p.driver_number] || {};
+          const cls = i===0?'p1':i===1?'p2':i===2?'p3':'';
+          return `<tr class="${cls}">
+            <td><span class="pos-num">${p.position??'—'}</span></td>
+            <td>${p.driver_number??'—'}</td>
+            <td>${esc(d.name_acronym||String(p.driver_number||''))}</td>
+            <td>${p.date?new Date(p.date).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—'}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>`;
+  }
+
+  // ── Weather ───────────────────────────────────────────────────────────────
+
+  function renderWeather(w) {
+    if (!w || w.error) {
+      $('weather-body').innerHTML = '<div class="empty">No weather data.</div>'; return;
+    }
+    $('weather-body').innerHTML = `
+      <div class="weather-grid">
+        <div class="weather-cell"><div class="weather-label">Air Temp</div>
+          <div class="weather-value">${w.air_temperature??'—'}<span class="weather-unit">°C</span></div></div>
+        <div class="weather-cell"><div class="weather-label">Track Temp</div>
+          <div class="weather-value">${w.track_temperature??'—'}<span class="weather-unit">°C</span></div></div>
+        <div class="weather-cell"><div class="weather-label">Humidity</div>
+          <div class="weather-value">${w.humidity??'—'}<span class="weather-unit">%</span></div></div>
+        <div class="weather-cell"><div class="weather-label">Wind Speed</div>
+          <div class="weather-value">${w.wind_speed??'—'}<span class="weather-unit">m/s</span></div></div>
+        <div class="weather-cell"><div class="weather-label">Wind Dir</div>
+          <div class="weather-value">${w.wind_direction??'—'}<span class="weather-unit">°</span></div></div>
+        <div class="weather-cell"><div class="weather-label">Rain</div>
+          <div class="weather-value" style="color:${w.rainfall?'#88aaff':'inherit'}">${w.rainfall?'Yes':'No'}</div></div>
+      </div>`;
+  }
+
+  // ── Pit stops ─────────────────────────────────────────────────────────────
+
+  function reloadPits() {
+    if (!activeKey) return;
+    loading('pit-body', 'GET /api/pit…');
+    apiGet(`/api/pit/${activeKey}`).then(renderPits);
+  }
+
+  /* POST /api/pit/<key>/fastest  { top_n } */
+  async function fastestPits() {
+    if (!activeKey) return;
+    const top_n = parseInt($('top-n').value) || 5;
+    loading('pit-body', `POST /api/pit/${activeKey}/fastest…`);
+    const data = await apiPost(`/api/pit/${activeKey}/fastest`, { top_n });
+    renderPits(data);
+  }
+
+  function renderPits(data) {
+    if (!Array.isArray(data) || !data.length) {
+      $('pit-body').innerHTML = '<div class="empty">No pit stop data.</div>'; return;
+    }
+    $('pit-body').innerHTML = data.map(p => `
+      <div class="pit-row">
+        <span class="pit-driver">#${p.driver_number??'?'}</span>
+        <div>
+          <div style="font-size:13px">${p.pit_duration?p.pit_duration.toFixed(2)+'s':'—'}</div>
+          <div class="pit-lap">Lap ${p.lap_number??'?'}</div>
+        </div>
+        <span class="pit-dur">${p.date?new Date(p.date).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}</span>
+      </div>`).join('');
+  }
+
+  // ── Stints ────────────────────────────────────────────────────────────────
+
+  function reloadStints() {
+    if (!activeKey) return;
+    loading('stints-body', 'GET /api/stints…');
+    apiGet(`/api/stints/${activeKey}`).then(renderStints);
+  }
+
+  /* POST /api/stints/<key>/filter  { compounds: ["SOFT","MEDIUM"] } */
+  async function filterStints() {
+    if (!activeKey) return;
+    const compounds = [...document.querySelectorAll('.compound-cb:checked')].map(c => c.value);
+    if (!compounds.length) { reloadStints(); return; }
+    loading('stints-body', `POST /api/stints/${activeKey}/filter…`);
+    const data = await apiPost(`/api/stints/${activeKey}/filter`, { compounds });
+    renderStints(data);
+  }
+
+  function renderStints(data) {
+    if (!Array.isArray(data) || !data.length) {
+      $('stints-body').innerHTML = '<div class="empty">No stint data matched.</div>'; return;
+    }
+    $('stints-body').innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;padding:4px 0">` +
+      data.slice(0,60).map(s => {
+        const compound = (s.compound||'UNKNOWN').toUpperCase();
+        const cls = ['SOFT','MEDIUM','HARD','INTER','WET'].includes(compound) ? compound : 'UNKNOWN';
+        return `<div style="display:flex;align-items:center;gap:6px">
+          <span class="tyre-badge tyre-${cls}">${compound}</span>
+          <span class="stint-laps">#${s.driver_number} · L${s.lap_start}–${s.lap_end??'?'}</span>
+        </div>`;
+      }).join('') + '</div>';
+  }
+
+  // ── Utility ───────────────────────────────────────────────────────────────
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // Boot — HTTP GET on page load
+  loadSessions();
+</script>
+</body>
+</html>
